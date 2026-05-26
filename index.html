@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mouse Golf</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #12221a;
+      --muted: #5d6d62;
+      --panel: #f6f1e6;
+      --panel-line: #d8cdb6;
+      --fairway: #61b263;
+      --accent: #e9b44c;
+      --accent-dark: #a4631b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(38, 91, 72, 0.12), transparent 34%),
+        linear-gradient(210deg, rgba(198, 161, 73, 0.18), transparent 36%),
+        #e8f0df;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .game-shell {
+      width: min(1120px, 100%);
+      display: grid;
+      gap: 14px;
+    }
+
+    .topbar,
+    .editor-panel,
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(246, 241, 230, 0.92);
+      border: 1px solid var(--panel-line);
+      border-radius: 8px;
+      padding: 12px 14px;
+      box-shadow: 0 14px 40px rgba(34, 58, 43, 0.14);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2vw, 1.9rem);
+      line-height: 1;
+    }
+
+    .editor-panel {
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+
+    .editor-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .editor-status {
+      align-self: center;
+      color: var(--muted);
+      font-size: 0.94rem;
+      min-height: 1.2em;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      font-size: 0.94rem;
+      color: var(--muted);
+    }
+
+    .stat {
+      min-width: 96px;
+      border: 1px solid rgba(18, 34, 26, 0.12);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.52);
+      text-align: center;
+    }
+
+    .level-picker {
+      display: grid;
+      gap: 4px;
+      min-width: 140px;
+      border: 1px solid rgba(18, 34, 26, 0.12);
+      border-radius: 8px;
+      padding: 7px 10px 8px;
+      background: rgba(255, 255, 255, 0.52);
+      text-align: left;
+    }
+
+    .level-picker label {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .level-picker select {
+      width: 100%;
+      border: 1px solid rgba(18, 34, 26, 0.22);
+      border-radius: 6px;
+      background: #fffaf0;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 700;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .stat strong {
+      display: block;
+      color: var(--ink);
+      font-size: 1.05rem;
+      margin-top: 2px;
+    }
+
+    .course-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 12 / 7;
+      min-height: 320px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #27583c;
+      background: #27583c;
+      box-shadow: 0 22px 60px rgba(24, 44, 32, 0.24);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .message {
+      position: absolute;
+      inset: auto 18px 18px 18px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(246, 241, 230, 0.95);
+      border: 1px solid var(--panel-line);
+      border-radius: 8px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 26px rgba(13, 28, 19, 0.22);
+    }
+
+    .message.visible {
+      display: flex;
+    }
+
+    .message p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    button {
+      border: 1px solid #9a641f;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #2b1b07;
+      font: inherit;
+      font-weight: 700;
+      padding: 10px 14px;
+      cursor: pointer;
+      box-shadow: inset 0 -2px 0 rgba(101, 61, 16, 0.16);
+    }
+
+    button:hover {
+      background: #f1c15f;
+    }
+
+    button.secondary {
+      background: #fffaf0;
+      border-color: rgba(18, 34, 26, 0.22);
+      color: var(--ink);
+      box-shadow: none;
+    }
+
+    button.secondary:hover,
+    button.active {
+      background: #dfeecb;
+      border-color: #6d9a53;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .controls {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .controls span {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 12px;
+      }
+
+      .topbar,
+      .editor-panel,
+      .controls,
+      .message {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .stats {
+        justify-content: stretch;
+      }
+
+      .stat {
+        flex: 1 1 30%;
+        min-width: 0;
+      }
+
+      .level-picker {
+        flex: 1 1 100%;
+      }
+
+      .course-wrap {
+        aspect-ratio: 4 / 3;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell" aria-label="Mouse Golf game">
+    <section class="editor-panel" aria-label="Custom level editor">
+      <div class="editor-group">
+        <button id="editCustomButton" type="button">Edit Custom Level</button>
+        <button class="secondary editor-tool active" data-tool="move" type="button">Move</button>
+        <button class="secondary editor-tool" data-tool="plank" type="button">Add Plank</button>
+        <button class="secondary editor-tool" data-tool="hole" type="button">Add Hole</button>
+        <button class="secondary editor-tool" data-tool="water" type="button">Add Water</button>
+        <button id="finishWaterButton" class="secondary" type="button">Finish Water</button>
+        <button class="secondary editor-tool" data-tool="delete" type="button">Delete</button>
+        <button id="rotateLeftButton" class="secondary" type="button">Rotate Left</button>
+        <button id="rotateRightButton" class="secondary" type="button">Rotate Right</button>
+        <button id="widerButton" class="secondary" type="button">Wider</button>
+        <button id="narrowerButton" class="secondary" type="button">Narrower</button>
+        <button id="tallerButton" class="secondary" type="button">Taller</button>
+        <button id="shorterButton" class="secondary" type="button">Shorter</button>
+      </div>
+      <div class="editor-group">
+        <button id="playCustomButton" type="button">Play Custom Level</button>
+        <button id="clearEditorButton" class="secondary" type="button">Clear Editor</button>
+        <span id="editorStatus" class="editor-status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section class="topbar" aria-label="Game status">
+      <h1>Mouse Golf</h1>
+      <div class="stats">
+        <div class="level-picker">
+          <label for="levelSelect">Course</label>
+          <select id="levelSelect" aria-label="Choose level"></select>
+        </div>
+        <div class="stat">Level<strong id="levelValue">1 / 4</strong></div>
+        <div class="stat">Shots<strong id="shotValue">0</strong></div>
+        <div class="stat">Total<strong id="totalValue">0</strong></div>
+      </div>
+    </section>
+
+    <section class="course-wrap">
+      <canvas id="gameCanvas" width="960" height="560" aria-label="Mini golf course"></canvas>
+      <div id="message" class="message" aria-live="polite">
+        <p id="messageText"></p>
+        <button id="nextButton" type="button">Next Level</button>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div><span>Drag from the ball</span> to aim, then release to putt.</div>
+      <button id="restartButton" type="button">Restart Level</button>
+    </section>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
